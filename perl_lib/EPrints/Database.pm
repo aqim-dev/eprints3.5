@@ -92,6 +92,7 @@ The handle on the actual database connection.
 package EPrints::Database;
 
 use DBI ();
+use Storable ();
 use APR::UUID;
 
 use EPrints;
@@ -2634,6 +2635,19 @@ sub get_dataobjs
 			my( $id, $pos ) = splice(@row,0,2);
 			my $value = $field->value_from_sql_row( $session, \@row );
 			$data[$lookup{$id}]->{$field->{name}}->[$pos] = $value;
+		}
+	}
+
+	# Restore duplicate IDs in their original input positions.
+	if( scalar(keys %lookup) < scalar(@ids) )
+	{
+		for my $i (0..$#ids)
+		{
+			my $pos = $lookup{$ids[$i]};
+			next if $pos == $i;
+			next if !defined $data[$pos]->{$key_name};
+
+			$data[$i] = Storable::dclone( $data[$pos] );
 		}
 	}
 
